@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Review & Submit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+  body{
+    font-family:system-ui,sans-serif;
+    background:#f8fafc;
+    padding:20px;
+  }
+  h2{margin-bottom:10px}
+  .box{
+    background:#fff;
+    border:1px solid #cbd5e1;
+    padding:15px;
+    margin-bottom:20px;
+  }
+  .section-title{
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  ul{
+    padding-left:18px;
+  }
+  .footer{
+    display:flex;
+    justify-content:space-between;
+    margin-top:20px;
+  }
+  button{
+    padding:10px 16px;
+    font-size:14px;
+    cursor:pointer;
+  }
+  .empty{
+    color:#64748b;
+    font-style:italic;
+  }
+</style>
+</head>
+<body>
+
+<h2>Review Your Request</h2>
+
+<div class="box">
+  <div class="section-title">Electricity</div>
+  <div id="electricity"></div>
+</div>
+
+<div class="box">
+  <div class="section-title">Water & Waste</div>
+  <div id="water"></div>
+</div>
+
+<div class="box">
+  <div class="section-title">Compressed Air</div>
+  <div id="air"></div>
+</div>
+
+<div class="footer">
+  <button onclick="goBack()">← Back</button>
+  <button onclick="submitForm()">Submit</button>
+</div>
+
+<script>
+/* ===============================
+   LOAD DRAFT
+================================ */
+const STORAGE_KEY = 'draft_form';
+const draft = JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+if(!draft){
+  alert('No form data found.');
+  location.href = 'electricity.html';
+}
+
+/* ===============================
+   ELECTRICITY VIEW
+================================ */
+const electricityBox = document.getElementById('electricity');
+
+if(draft.electricity && Object.keys(draft.electricity).length){
+  const ul = document.createElement('ul');
+  Object.entries(draft.electricity).forEach(([id,qty])=>{
+    const li = document.createElement('li');
+    li.textContent = `${id} × ${qty}`;
+    ul.appendChild(li);
+  });
+  electricityBox.appendChild(ul);
+}else{
+  electricityBox.innerHTML = '<div class="empty">No electricity items selected</div>';
+}
+
+/* ===============================
+   WATER VIEW
+================================ */
+const waterBox = document.getElementById('water');
+
+if(draft.water && draft.water.required){
+  const ul = document.createElement('ul');
+
+  ul.innerHTML += `<li>Type: ${draft.water.type}</li>`;
+  ul.innerHTML += `<li>Quantity: ${draft.water.qty}</li>`;
+
+  if(draft.water.pressure) ul.innerHTML += `<li>Pressure: ${draft.water.pressure}</li>`;
+  if(draft.water.inlet)    ul.innerHTML += `<li>Inlet Pipe: ${draft.water.inlet}</li>`;
+  if(draft.water.outlet)   ul.innerHTML += `<li>Outlet Pipe: ${draft.water.outlet}</li>`;
+  if(draft.water.lpm)      ul.innerHTML += `<li>Liters/min: ${draft.water.lpm}</li>`;
+  if(draft.water.usage)   ul.innerHTML += `<li>Usage: ${draft.water.usage}</li>`;
+
+  waterBox.appendChild(ul);
+}else{
+  waterBox.innerHTML = '<div class="empty">Water & Waste not required</div>';
+}
+
+/* ===============================
+   AIR VIEW
+================================ */
+const airBox = document.getElementById('air');
+
+if(draft.air && draft.air.required){
+  const ul = document.createElement('ul');
+
+  if(draft.air.size)     ul.innerHTML += `<li>Size: ${draft.air.size}</li>`;
+  if(draft.air.pressure)ul.innerHTML += `<li>Pressure: ${draft.air.pressure}</li>`;
+  if(draft.air.capacity)ul.innerHTML += `<li>Capacity: ${draft.air.capacity}</li>`;
+
+  airBox.appendChild(ul);
+}else{
+  airBox.innerHTML = '<div class="empty">Compressed air not required</div>';
+}
+
+/* ===============================
+   NAVIGATION
+================================ */
+function goBack(){
+  location.href = 'air.html';
+}
+
+/* ===============================
+   SUBMIT (PLACEHOLDER)
+================================ */
+async function submitForm(){
+  console.log('FINAL PAYLOAD:', draft);
+
+  const res = await fetch('/.netlify/functions/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft)
+  });
+
+  const result = await res.json();
+
+  if(result.success){
+    localStorage.removeItem('draft_form');
+    alert('Submitted successfully!\nID: ' + result.submission_id);
+  }else{
+    alert('Error: ' + result.error);
+  }
+}
+
+</script>
+
+</body>
+</html>

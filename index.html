@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Electricity Requirement</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+  body{
+    font-family: system-ui, sans-serif;
+    background:#f8fafc;
+    padding:20px;
+  }
+  h2{ margin-bottom:10px }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin-bottom:20px;
+    background:#fff;
+  }
+  th,td{
+    border:1px solid #cbd5e1;
+    padding:8px;
+    font-size:14px;
+  }
+  th{
+    background:#e2e8f0;
+  }
+
+  button{
+    padding:4px 8px;
+    cursor:pointer;
+  }
+
+  .cart{
+    background:#fff;
+    border:1px solid #cbd5e1;
+    padding:12px;
+    margin-bottom:20px;
+  }
+
+  .cart-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:8px;
+  }
+
+  .qty{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  .qty button{
+    width:26px;
+    height:26px;
+  }
+
+  .footer{
+    text-align:right;
+  }
+
+  .next{
+    padding:10px 16px;
+    font-size:15px;
+  }
+</style>
+</head>
+<body>
+
+<h2>Electricity Requirement</h2>
+
+<table>
+<thead>
+<tr>
+  <th>Item</th>
+  <th>Voltage</th>
+  <th>Frequency</th>
+  <th>Price (USD)</th>
+  <th></th>
+</tr>
+</thead>
+<tbody id="items"></tbody>
+</table>
+
+<h3>Selected Items</h3>
+<div class="cart" id="cart"></div>
+
+<div class="footer">
+  <button class="next" onclick="goNext()">Next →</button>
+</div>
+
+<script>
+/* ===== MASTER ITEMS ===== */
+const items = [
+  { id:'E24', name:'24-Hour Electricity', voltage:'-', freq:'-', price:80 },
+  { id:'L20', name:'Fluorescent Lamp (20/40 watt)', voltage:'220-240V', freq:'50-55Hz', price:24.5 },
+  { id:'S100', name:'Long Arm Spot Lamp 100 watt', voltage:'220-240V', freq:'50-55Hz', price:28 },
+
+  { id:'P2S', name:'Power Point 2A (single phase)', voltage:'220-240V', freq:'50-55Hz', price:42 },
+  { id:'P4S', name:'Power Point 4A (single phase)', voltage:'220-240V', freq:'50-55Hz', price:91 },
+  { id:'P10S', name:'Power Point 10A (single phase)', voltage:'220-240V', freq:'50-55Hz', price:196 },
+
+  { id:'P10T', name:'Power Point 10A (three phase)', voltage:'380V', freq:'50-55Hz', price:599 },
+  { id:'P16T', name:'Power Point 16A (three phase)', voltage:'380V', freq:'50-55Hz', price:900 }
+];
+
+/* ===== STORAGE ===== */
+const STORAGE_KEY = 'draft_form';
+let draft = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+draft.electricity = draft.electricity || {};
+
+/* ===== RENDER ITEM LIST ===== */
+const itemsBox = document.getElementById('items');
+const cartBox  = document.getElementById('cart');
+
+function renderItems(){
+  itemsBox.innerHTML = '';
+  items.forEach(item=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${item.name}</td>
+      <td>${item.voltage}</td>
+      <td>${item.freq}</td>
+      <td>$ ${item.price}</td>
+      <td><button onclick="addItem('${item.id}')">Add</button></td>
+    `;
+    itemsBox.appendChild(tr);
+  });
+}
+
+/* ===== CART LOGIC ===== */
+function addItem(id){
+  draft.electricity[id] = (draft.electricity[id] || 0) + 1;
+  save();
+  renderCart();
+}
+
+function inc(id){
+  draft.electricity[id]++;
+  save();
+  renderCart();
+}
+
+function dec(id){
+  draft.electricity[id]--;
+  if(draft.electricity[id] <= 0){
+    delete draft.electricity[id];
+  }
+  save();
+  renderCart();
+}
+
+function renderCart(){
+  cartBox.innerHTML = '';
+  const ids = Object.keys(draft.electricity);
+
+  if(ids.length === 0){
+    cartBox.innerHTML = '<em>No items selected</em>';
+    return;
+  }
+
+  ids.forEach(id=>{
+    const item = items.find(i=>i.id===id);
+    const qty  = draft.electricity[id];
+
+    const div = document.createElement('div');
+    div.className = 'cart-item';
+    div.innerHTML = `
+      <span>${item.name}</span>
+      <div class="qty">
+        <button onclick="dec('${id}')">−</button>
+        <strong>${qty}</strong>
+        <button onclick="inc('${id}')">+</button>
+      </div>
+    `;
+    cartBox.appendChild(div);
+  });
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+}
+
+/* ===== NEXT STEP ===== */
+function goNext(){
+  if(Object.keys(draft.electricity).length === 0){
+    alert('Please select at least one electricity item.');
+    return;
+  }
+
+  // simulasi pindah halaman
+  window.location.href = 'water.html';
+}
+
+/* INIT */
+renderItems();
+renderCart();
+</script>
+
+</body>
+</html>

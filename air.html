@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compressed Air Installation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+  body{
+    font-family:system-ui,sans-serif;
+    background:#f8fafc;
+    padding:20px;
+  }
+  h2{margin-bottom:10px}
+  .box{
+    background:#fff;
+    border:1px solid #cbd5e1;
+    padding:15px;
+    margin-bottom:20px;
+  }
+  label{
+    display:block;
+    margin-bottom:10px;
+    cursor:pointer;
+  }
+  input[type="text"],
+  input[type="number"]{
+    width:100%;
+    padding:6px;
+    margin-top:4px;
+  }
+  .hidden{display:none}
+  .note{
+    font-size:13px;
+    color:#475569;
+    margin-top:8px;
+  }
+  .footer{
+    display:flex;
+    justify-content:space-between;
+  }
+  button{
+    padding:10px 16px;
+    font-size:14px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<h2>Compressed Air Installation</h2>
+
+<div class="box">
+  <strong>Do you require Compressed Air Installation?</strong>
+
+  <label>
+    <input type="radio" name="require" value="no">
+    We DO NOT require Compressed Air Installation
+  </label>
+
+  <label>
+    <input type="radio" name="require" value="yes">
+    We require Compressed Air Installation
+  </label>
+</div>
+
+<div class="box hidden" id="air-options">
+
+  <strong>Compressed Air Requirements</strong>
+
+  <label>
+    Required Size
+    <input type="text" id="size" placeholder="e.g. 1/2 inch">
+  </label>
+
+  <label>
+    Required Pressure (Bar / PSI)
+    <input type="text" id="pressure" placeholder="e.g. 6 Bar">
+  </label>
+
+  <label>
+    Required Capacity
+    <input type="text" id="capacity" placeholder="e.g. 200 L/min">
+  </label>
+
+  <div class="note">
+    Maximum available compressed air pressure: <strong>10 Bar</strong>
+  </div>
+
+</div>
+
+<div class="footer">
+  <button onclick="goBack()">← Back</button>
+  <button onclick="goNext()">Next →</button>
+</div>
+
+<script>
+/* ===============================
+   LOAD DRAFT
+================================ */
+const STORAGE_KEY = 'draft_form';
+let draft = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+draft.air = draft.air || {};
+
+/* ===============================
+   ELEMENTS
+================================ */
+const airOptions = document.getElementById('air-options');
+const sizeInput = document.getElementById('size');
+const pressureInput = document.getElementById('pressure');
+const capacityInput = document.getElementById('capacity');
+
+/* ===============================
+   REQUIRE RADIO
+================================ */
+document.querySelectorAll('input[name="require"]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    if(r.value === 'yes'){
+      airOptions.classList.remove('hidden');
+      draft.air.required = true;
+    }else{
+      airOptions.classList.add('hidden');
+      draft.air = { required:false };
+      save();
+    }
+  });
+});
+
+/* ===============================
+   SAVE INPUTS
+================================ */
+function bindSave(input, key){
+  input.addEventListener('input',()=>{
+    draft.air[key] = input.value;
+    save();
+  });
+}
+
+bindSave(sizeInput,'size');
+bindSave(pressureInput,'pressure');
+bindSave(capacityInput,'capacity');
+
+/* ===============================
+   NAVIGATION
+================================ */
+function goBack(){
+  window.location.href = 'water.html';
+}
+
+function goNext(){
+  if(draft.air.required){
+    if(!draft.air.pressure){
+      alert('Please enter required pressure.');
+      return;
+    }
+  }
+
+  save();
+  window.location.href = 'review.html';
+}
+
+/* ===============================
+   STORAGE
+================================ */
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+}
+
+/* ===============================
+   RESTORE STATE
+================================ */
+function restore(){
+  if(draft.air.required === true){
+    document.querySelector('input[name="require"][value="yes"]').checked = true;
+    airOptions.classList.remove('hidden');
+  }
+  if(draft.air.required === false){
+    document.querySelector('input[name="require"][value="no"]').checked = true;
+  }
+
+  sizeInput.value = draft.air.size || '';
+  pressureInput.value = draft.air.pressure || '';
+  capacityInput.value = draft.air.capacity || '';
+}
+
+restore();
+</script>
+
+</body>
+</html>

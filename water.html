@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Water & Waste Installation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+  body{
+    font-family:system-ui,sans-serif;
+    background:#f8fafc;
+    padding:20px;
+  }
+  h2{margin-bottom:10px}
+  .box{
+    background:#fff;
+    border:1px solid #cbd5e1;
+    padding:15px;
+    margin-bottom:20px;
+  }
+  label{
+    display:block;
+    margin-bottom:8px;
+    cursor:pointer;
+  }
+  input[type="text"],
+  input[type="number"],
+  select{
+    width:100%;
+    padding:6px;
+    margin-top:4px;
+  }
+  .hidden{display:none}
+  .footer{
+    display:flex;
+    justify-content:space-between;
+  }
+  button{
+    padding:10px 16px;
+    font-size:14px;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<h2>Water & Waste Installation</h2>
+
+<div class="box">
+  <strong>Do you require Water & Waste Installation?</strong>
+
+  <label>
+    <input type="radio" name="require" value="no">
+    We DO NOT require Water & Waste Installation
+  </label>
+
+  <label>
+    <input type="radio" name="require" value="yes">
+    We require Water & Waste Installation
+  </label>
+</div>
+
+<div class="box hidden" id="water-options">
+
+  <strong>Installation Type</strong>
+
+  <label>
+    <input type="radio" name="type" value="without_sink">
+    Without Sink (USD 525)
+  </label>
+
+  <label>
+    <input type="radio" name="type" value="with_sink">
+    With Sink (USD 577.5)
+  </label>
+
+  <label>
+    Installation Points (Quantity)
+    <input type="number" id="qty" min="1">
+  </label>
+
+</div>
+
+<div class="box hidden" id="water-specs">
+  <strong>Technical Specifications (optional)</strong>
+
+  <label>
+    Required Water Pressure
+    <input type="text" id="pressure">
+  </label>
+
+  <label>
+    Inlet Pipe (outer diameter)
+    <input type="text" id="inlet">
+  </label>
+
+  <label>
+    Outlet Pipe (outer diameter)
+    <input type="text" id="outlet">
+  </label>
+
+  <label>
+    Liters per Minute
+    <input type="text" id="lpm">
+  </label>
+
+  <label>
+    Usage
+    <select id="usage">
+      <option value="">-- select --</option>
+      <option value="sink">Sink</option>
+      <option value="machine">Machine</option>
+      <option value="other">Other</option>
+    </select>
+  </label>
+</div>
+
+<div class="footer">
+  <button onclick="goBack()">← Back</button>
+  <button onclick="goNext()">Next →</button>
+</div>
+
+<script>
+/* ===============================
+   LOAD DRAFT FROM LOCAL STORAGE
+================================ */
+const STORAGE_KEY = 'draft_form';
+let draft = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+draft.water = draft.water || {};
+
+/* ===============================
+   ELEMENT REFERENCES
+================================ */
+const waterOptions = document.getElementById('water-options');
+const waterSpecs   = document.getElementById('water-specs');
+
+const qtyInput     = document.getElementById('qty');
+const pressure     = document.getElementById('pressure');
+const inlet        = document.getElementById('inlet');
+const outlet       = document.getElementById('outlet');
+const lpm          = document.getElementById('lpm');
+const usage        = document.getElementById('usage');
+
+/* ===============================
+   RADIO HANDLERS
+================================ */
+document.querySelectorAll('input[name="require"]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    if(r.value === 'yes'){
+      waterOptions.classList.remove('hidden');
+      waterSpecs.classList.remove('hidden');
+      draft.water.required = true;
+    }else{
+      waterOptions.classList.add('hidden');
+      waterSpecs.classList.add('hidden');
+      draft.water = { required:false };
+      save();
+    }
+  });
+});
+
+document.querySelectorAll('input[name="type"]').forEach(r=>{
+  r.addEventListener('change',()=>{
+    draft.water.type = r.value;
+    save();
+  });
+});
+
+/* ===============================
+   SAVE INPUT CHANGES
+================================ */
+function bindSave(input, key){
+  input.addEventListener('input',()=>{
+    draft.water[key] = input.value;
+    save();
+  });
+}
+
+bindSave(qtyInput,'qty');
+bindSave(pressure,'pressure');
+bindSave(inlet,'inlet');
+bindSave(outlet,'outlet');
+bindSave(lpm,'lpm');
+
+usage.addEventListener('change',()=>{
+  draft.water.usage = usage.value;
+  save();
+});
+
+/* ===============================
+   NAVIGATION
+================================ */
+function goBack(){
+  window.location.href = 'index.html';
+}
+
+function goNext(){
+  if(draft.water.required){
+    if(!draft.water.type){
+      alert('Please select installation type.');
+      return;
+    }
+    if(!draft.water.qty || draft.water.qty < 1){
+      alert('Please enter installation quantity.');
+      return;
+    }
+  }
+
+  save();
+  window.location.href = 'air.html';
+}
+
+/* ===============================
+   SAVE TO STORAGE
+================================ */
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+}
+
+/* ===============================
+   RESTORE STATE (IMPORTANT)
+================================ */
+function restore(){
+  if(draft.water.required === true){
+    document.querySelector('input[name="require"][value="yes"]').checked = true;
+    waterOptions.classList.remove('hidden');
+    waterSpecs.classList.remove('hidden');
+  }
+  if(draft.water.required === false){
+    document.querySelector('input[name="require"][value="no"]').checked = true;
+  }
+
+  if(draft.water.type){
+    document.querySelector(`input[name="type"][value="${draft.water.type}"]`).checked = true;
+  }
+
+  qtyInput.value = draft.water.qty || '';
+  pressure.value = draft.water.pressure || '';
+  inlet.value    = draft.water.inlet || '';
+  outlet.value   = draft.water.outlet || '';
+  lpm.value      = draft.water.lpm || '';
+  usage.value    = draft.water.usage || '';
+}
+
+restore();
+</script>
+
+</body>
+</html>
